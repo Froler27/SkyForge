@@ -82,7 +82,7 @@ function LocalModelViewer(){
   h('div',{onDragOver:e=>{e.preventDefault();setDrag(true);},onDragLeave:()=>setDrag(false),onDrop:e=>{e.preventDefault();setDrag(false);void loadFiles(e.dataTransfer.files);},style:{...panel,padding:0,overflow:'hidden',borderColor:drag?'var(--dsw-accent, #4388ff)':'var(--dsw-border, #333d4b)'}},
    h('div',{style:{height:480,minHeight:300,position:'relative',background:'#111722'}},
     h('div',{ref:host,style:{position:'absolute',inset:0}}),
-    !stats&&!busy?h('div',{style:{position:'absolute',inset:0,display:'grid',placeItems:'center',pointerEvents:'none',color:'#cbd5e1'}},h('div',{style:{textAlign:'center'}},h('div',{style:{fontSize:38,opacity:.55,marginBottom:8}},'◇'),h('strong',null,'拖入 GLB / glTF 文件'),h('p',{style:{fontSize:13,color:'#8d9aaa'}},'或点击右上角选择模型文件')):null,
+    !stats&&!busy?h('div',{style:{position:'absolute',inset:0,display:'grid',placeItems:'center',pointerEvents:'none',color:'#cbd5e1'}},h('div',{style:{textAlign:'center'}},h('div',{style:{fontSize:38,opacity:.55,marginBottom:8}},'◇'),h('strong',null,'拖入 GLB / glTF 文件'),h('p',{style:{fontSize:13,color:'#8d9aaa'}},'或点击右上角选择模型文件'))):null,
     busy?h('div',{style:{position:'absolute',inset:0,display:'grid',placeItems:'center',background:'rgba(10,15,22,.65)',color:'#fff'}},'正在解析模型与贴图…'):null,
     stats?h('div',{style:{position:'absolute',left:12,bottom:12,padding:'6px 9px',borderRadius:7,background:'rgba(8,12,18,.72)',color:'#dce5ef',fontSize:12}},name):null)),
   h('div',{style:{display:'flex',flexWrap:'wrap',gap:7,alignItems:'center'}},
