@@ -21,7 +21,7 @@ export class SkyForge {
   models(){return this.registry.list();}
   estimate(model,input){return {model,currency:'CNY',estimatedCost:this.registry.get(model).estimate(input)};}
   async submit(model,input,{signal}={}){const adapter=this.registry.get(model);const payload=adapter.build(input);const client=this.clients[adapter.provider];if(!client)throw new Error('No client for provider');return {...await client.create(payload,signal),model,provider:adapter.provider};}
-  status(id,{provider='volcengine',signal}={}){if(!this.clients[provider])throw new Error('Unknown provider');return this.clients[provider].status(id,{signal});}
+  status(id,{provider='volcengine',signal}={}){if(!this.clients[provider])throw new Error('Unknown provider');return this.clients[provider].status(id,signal);}
   async wait(id,{provider='volcengine',intervalMs=5000,timeoutMs=900000,signal}={}){
     if(!Number.isFinite(intervalMs)||intervalMs<0||!Number.isFinite(timeoutMs)||timeoutMs<=0)throw new Error('Invalid wait options');
     const deadline=Date.now()+timeoutMs;
