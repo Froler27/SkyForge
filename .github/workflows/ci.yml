@@ -12,6 +12,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm install --legacy-peer-deps
+      - run: npm install --legacy-peer-deps --ignore-scripts
+      - run: npm ls esbuild three
+      - run: node --check src/client/index.js
+      - run: npm run build:client
       - run: npm test
       - run: npm run check
