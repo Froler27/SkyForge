@@ -1,6 +1,6 @@
 {
   "name": "dsh-skyforge",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "SkyForge: provider-independent AI 3D asset creation and a native DeepSeek Harness plugin",
   "type": "module",
   "main": "src/dsh/index.js",
