@@ -40,9 +40,9 @@ export function registerSkyForge(ctx,defineTool,f=createSkyForgeForContext(ctx))
   await approve(ctx,exec,'skyforge_blender_export_glb','Run Blender to export a new GLB. Input: '+inputPath+'. Output: '+outputPath+'. Decimate ratio: '+decimateRatio+'.');
   return exportBlenderGlb(inputPath,outputPath,{decimateRatio,signal:exec.signal});
  });
- tool('skyforge_blender_run_python','Run a supplied Blender Python script in background mode. This is arbitrary local code execution; the exact script hash and a preview are shown for one-shot approval.',{script:{type:'string',description:'Blender Python source, maximum 32000 characters',required:true},timeoutSeconds:{type:'integer',description:'Execution timeout, 10–600 seconds; default 120'}},async({script,timeoutSeconds=120},exec)=>{
+ tool('skyforge_blender_run_python','Run a supplied Blender Python script in background mode. This is arbitrary local code execution; the exact script hash and a preview are shown for one-shot approval.',{script:{type:'string',description:'Blender Python source, maximum 8000 characters',required:true},timeoutSeconds:{type:'integer',description:'Execution timeout, 10–600 seconds; default 120'}},async({script,timeoutSeconds=120},exec)=>{
   const hash=createHash('sha256').update(script).digest('hex');
-  await approve(ctx,exec,'skyforge_blender_run_python','Execute arbitrary Blender Python locally. SHA-256: '+hash+'. Script preview:\n'+script.slice(0,1800)+(script.length>1800?'\n[preview truncated; full script hash identifies the approved input]':''));
+  await approve(ctx,exec,'skyforge_blender_run_python','Execute arbitrary Blender Python locally. This script can read and write local files. SHA-256: '+hash+'. Full script:\n'+script);
   return runBlenderPython(script,{timeoutSeconds,signal:exec.signal});
  });
 }

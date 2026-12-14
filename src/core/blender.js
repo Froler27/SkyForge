@@ -220,7 +220,7 @@ export async function exportBlenderGlb(inputPath,outputPath,{decimateRatio=1,sig
  catch(error){await rm(target,{force:true});throw error;}
 }
 export async function runBlenderPython(script,{timeoutSeconds=120,signal}={}){
- if(typeof script!=='string'||!script.trim()||script.length>32000)throw new Error('script must contain 1 to 32000 characters');
+ if(typeof script!=='string'||!script.trim()||script.length>8000)throw new Error('script must contain 1 to 8000 characters');
  if(!Number.isInteger(timeoutSeconds)||timeoutSeconds<10||timeoutSeconds>600)throw new Error('timeoutSeconds must be from 10 to 600');
  const temp=await mkdtemp(join(tmpdir(),'skyforge-blender-python-')),scriptPath=join(temp,'user-script.py');
  try{
