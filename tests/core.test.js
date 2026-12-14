@@ -24,6 +24,19 @@ test('create, poll and wait use one POST only',async()=>{
  assert.equal(task.id,'cgt-example');assert.equal((await f.wait(task.id)).status,'succeeded');
  assert.equal(calls.filter(x=>x.init.method==='POST').length,1);assert.match(calls[0].url,/contents\/generations\/tasks$/);
 });
+test('status forwards AbortSignal correctly and wait can poll',async()=>{
+ const calls=[];
+ const client=new ArkClient({apiKey:'fake',fetchImpl:async(url,init)=>{calls.push({url,init});return Response.json({id:'cgt-example',status:'succeeded'});}});
+ const f=new SkyForge({clients:{volcengine:client}});
+ const controller=new AbortController();
+ const status=await f.status('cgt-example',{signal:controller.signal});
+ assert.equal(status.status,'succeeded');
+ assert.ok(calls[0].init.signal instanceof AbortSignal);
+ assert.equal(calls[0].init.method,'GET');
+ const waited=await f.wait('cgt-example',{intervalMs:0,timeoutMs:1000,signal:controller.signal});
+ assert.equal(waited.status,'succeeded');
+ assert.equal(calls.length,2);
+});
 test('credential provider is resolved on every request',async()=>{
  const keys=['first-key','rotated-key'];const headers=[];
  const client=new ArkClient({apiKeyProvider:async()=>keys.shift(),fetchImpl:async(_url,init)=>{headers.push(init.headers.Authorization);return Response.json({status:'ok'});}});
