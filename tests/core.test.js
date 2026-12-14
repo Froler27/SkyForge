@@ -61,4 +61,7 @@ test('DSH client bundle registers the SkyForge bundle settings page',async()=>{
  assert.deepEqual(Array.from(exports.inject),['slots','remote','remote.credentials']);
  let registered;const ctx={remote:{credentials:{describe:async()=>({ok:true,value:{configured:false,writable:true}})},$on:()=>()=>{}},slots:{inject:(_name,fn)=>fn(),register:(options,component)=>{registered={options,component};}}};
  exports.apply(ctx);assert.equal(registered.options.name,'plugins.bundle.config');assert.equal(registered.options.key,'dsh-skyforge');
+ const describeCalls=[];const pageRemote={credentials:{describe:async refs=>{describeCalls.push(refs);return {ok:true,value:{ARK_API_KEY:{configured:true,writable:true,source:'file'}}};}},set:async()=>({ok:true}),unset:async()=>({ok:true}),};
+ const pageElement=registered.component({view:'page',remote:pageRemote});pageElement.type(pageElement.props);
+ assert.deepEqual(describeCalls,[[ 'ARK_API_KEY' ]]);
 });
