@@ -27,7 +27,7 @@ DSH Agent 获得以下工具：
 
 Blender 工具直接在 DSH Host 所在机器运行。需要本机已安装 Blender；不会自动下载或安装。默认通过 PATH 检测，也可设置 SKYFORGE_BLENDER_PATH。
 
-所有 Blender 文件操作均要求一次性审批。渲染创建新目录，导出拒绝覆盖已有文件。任意 Python 工具会显示脚本预览和 SHA-256，并明确要求审批。
+所有 Blender 文件操作均要求一次性审批。渲染创建新目录，导出拒绝覆盖已有文件。任意 Python 工具会显示完整脚本和 SHA-256，并明确要求审批。
 
 ## 安装与构建
 需要 Node.js 22+（推荐 Node 24）。
