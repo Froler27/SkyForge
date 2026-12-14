@@ -120,4 +120,4 @@ function ConfigPage({view,remote}){
   notice?h('p',{role:'status',style:{color:'#22a06b',fontSize:13}},notice):null
  );
 }
-window.__ModuleLoader__.load({id:'dsh-skyforge',factory:function(require){return {inject:['slots','remote','remote.credentials'],apply:function(ctx){const remote=ctx.remote;ctx.slots.inject('plugins.bundle.config',function(){ctx.slots.register({name:'plugins.bundle.config',key:'dsh-skyforge',locale:'skyforge'},function(props){return h(ConfigPage,{...props,remote});});});}};}});
+export default {inject:['slots','remote','remote.credentials'],apply:function(ctx){const remote=ctx.remote;ctx.slots.inject('plugins.bundle.config',function(){ctx.slots.register({name:'plugins.bundle.config',key:'dsh-skyforge',locale:'skyforge'},function(props){return h(ConfigPage,{...props,remote});});});}};

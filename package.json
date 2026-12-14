@@ -28,10 +28,8 @@
     "@deepseek-ai/dsh-tools": "*"
   },
   "dependencies": {
-    "three": "0.180.0"
-  },
-  "devDependencies": {
-    "esbuild": "^0.27.0"
+    "three": "0.180.0",
+    "esbuild": "0.28.2"
   },
   "dsh": {
     "bundle": {

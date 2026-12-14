@@ -12,7 +12,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm install --legacy-peer-deps --ignore-scripts
-      - run: npm run build:client
+      - run: npm install --legacy-peer-deps
       - run: npm test
       - run: npm run check
