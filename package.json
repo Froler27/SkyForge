@@ -56,5 +56,10 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/Froler27/SkyForge.git"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    }
   }
 }
