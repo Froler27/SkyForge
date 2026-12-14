@@ -123,6 +123,7 @@ bpy.ops.export_scene.gltf(filepath=cfg["outputPath"],export_format="GLB",export_
 result={"ok":True,"input":cfg["inputPath"],"output":cfg["outputPath"],"bytes":os.path.getsize(cfg["outputPath"]),"decimateRatio":ratio,"blender":bpy.app.version_string}
 print("SKYFORGE_RESULT:"+json.dumps(result,ensure_ascii=False))
 `;
+export const BLENDER_SCRIPT_SOURCES={inspect:INSPECT_SCRIPT,render:RENDER_SCRIPT,export:EXPORT_SCRIPT};
 
 async function findBlenderExecutable(){
  const configured=process.env.SKYFORGE_BLENDER_PATH;

@@ -16,5 +16,6 @@ jobs:
       - run: npm ls esbuild three
       - run: node --check src/client/index.js
       - run: npm run build:client
+      - run: node scripts/check-blender-python.mjs
       - run: npm test
       - run: npm run check
