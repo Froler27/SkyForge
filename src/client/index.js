@@ -43,7 +43,7 @@ window.__ModuleLoader__.load({
             h('input',{id:'skyforge-ark-api-key',type:'password',value:draft,autoComplete:'new-password',spellCheck:false,placeholder:configured?'已保存（不会回显）；输入新值可替换':'粘贴火山方舟 API Key',disabled:loading||saving||!writable,onChange:event=>setDraft(event.target.value),style:input}),
             h('p',{style:muted},writable?'密钥只写入本机凭据存储。保存后不会再次显示明文；可随时替换或移除。':'当前密钥来自只读来源：'+(source||'环境配置')+'。请在对应的启动环境中修改。'),
             h('div',{style:{display:'flex',flexWrap:'wrap',gap:8,marginTop:12}},
-              h('button',{type:'submit',disabled:loading||saving||!writable||!draft.trim(),style:{...button,background:'var(--dsw-accent, #2563eb)',color:'#fff',borderColor:'transparent',opacity:loading||saving||!writable||!draft.trim()?.55:1}},saving?'保存中…':'保存 API Key'),
+              h('button',{type:'submit',disabled:loading||saving||!writable||!draft.trim(),style:{...button,background:'var(--dsw-accent, #2563eb)',color:'#fff',borderColor:'transparent',opacity:loading||saving||!writable||!draft.trim()?0.55:1}},saving?'保存中…':'保存 API Key'),
               configured&&writable?h('button',{type:'button',disabled:loading||saving,onClick:clear,style:button},'移除密钥'):null,
               h('button',{type:'button',disabled:loading||saving,onClick:refresh,style:button},'刷新状态')
             )
