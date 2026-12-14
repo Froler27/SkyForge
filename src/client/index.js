@@ -16,12 +16,12 @@ window.__ModuleLoader__.load({
       const [notice,setNotice]=React.useState('');
       async function refresh(){
         setLoading(true);setError('');
-        try{const result=await remote.credentials.describe(API_KEY_REF);if(!result.ok)throw new Error(result.error?.message||'读取密钥状态失败');setConfigured(Boolean(result.value.configured));setWritable(Boolean(result.value.writable));setSource(result.value.source||'');}
+        try{const result=await remote.credentials.describe([API_KEY_REF]);if(!result.ok)throw new Error(result.error?.message||'读取密钥状态失败');const info=result.value?.[API_KEY_REF];if(!info)throw new Error('凭据状态响应缺少 ARK_API_KEY。');setConfigured(Boolean(info.configured));setWritable(Boolean(info.writable));setSource(info.source||'');}
         catch(err){setError(err?.message||String(err));}finally{setLoading(false);}
       }
       React.useEffect(()=>{
         let active=true;
-        const run=async()=>{try{const result=await remote.credentials.describe(API_KEY_REF);if(!result.ok)throw new Error(result.error?.message||'读取密钥状态失败');if(!active)return;setConfigured(Boolean(result.value.configured));setWritable(Boolean(result.value.writable));setSource(result.value.source||'');setError('');}catch(err){if(active)setError(err?.message||String(err));}finally{if(active)setLoading(false);}};
+        const run=async()=>{try{const result=await remote.credentials.describe([API_KEY_REF]);if(!result.ok)throw new Error(result.error?.message||'读取密钥状态失败');const info=result.value?.[API_KEY_REF];if(!info)throw new Error('凭据状态响应缺少 ARK_API_KEY。');if(!active)return;setConfigured(Boolean(info.configured));setWritable(Boolean(info.writable));setSource(info.source||'');setError('');}catch(err){if(active)setError(err?.message||String(err));}finally{if(active)setLoading(false);}};
         void run();
         const off=remote.$on?.('credentials/reference-updated',ref=>{if(ref===API_KEY_REF)void run();});
         return()=>{active=false;if(typeof off==='function')off();};
