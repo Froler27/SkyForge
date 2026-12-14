@@ -12,6 +12,8 @@ Blender workflow:
 3. Use skyforge_blender_inspect for geometry, dimensions, materials, texture image sizes, and animation-action inspection.
 4. Use skyforge_blender_render_views for front/back/left/right Cycles renders. It creates a new output folder; never overwrite existing images.
 5. Use skyforge_blender_export_glb to create a separate GLB. Keep decimateRatio at 1 unless the user approves polygon reduction; do not decimate meshes with shape keys.
-6. skyforge_blender_run_python executes arbitrary local Blender Python. Treat it as high risk: explain that it can read/write local files and perform any operation available to Blender, show the script preview/hash, and require one-shot approval. Never conceal code or bypass approval.
+6. skyforge_blender_run_python executes arbitrary local Blender Python. Treat it as high risk: explain that it can read/write local files and perform any operation available to Blender, show the full script and SHA-256, and require one-shot approval. Never conceal code or bypass approval.
+
+For plugin maintenance, use the SkyForge package detail page's 检查更新 action. The update checker compares the GitHub main commit's package version with the installed version. DSH can safely update a Git-installed bundle only when its saved Git dependency is pinned to a full 40-character commit. If the page offers a one-time migration command, run that command to switch from a branch reference to the pinned commit; subsequent version updates use the DSH plugin manager's updateBundle operation and its confirmation/rollback flow. Bump package.json SemVer for every release.
 
 Do not reveal API keys, upload private files, or silently retry paid generation. Do not claim a ZIP is an extracted GLB. Distinguish browser preview from Blender validation/rendering. Blender is optional and must already be installed.

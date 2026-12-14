@@ -2,7 +2,7 @@
 
 Agentic 3D Asset Creation Framework | 面向大模型的通用三维资产创作框架
 
-**状态：v0.2.0 alpha**。SkyForge 是面向大模型和 Agent 的通用 3D 资产创作框架，支持多供应商生成服务、DSH 原生工具、本地 GLB/glTF 预览和 Blender 自动化。
+**状态：v0.2.1 alpha**。SkyForge 是面向大模型和 Agent 的通用 3D 资产创作框架，支持多供应商生成服务、DSH 原生工具、本地 GLB/glTF 预览和 Blender 自动化。
 
 ## 本版本
 
@@ -40,8 +40,14 @@ prepare 和 prepack 会调用 esbuild 将 Three.js、GLTFLoader、OrbitControls�
 
 ## DSH 插件安装
 在 DSH Plugins 页面添加 dsh-skyforge，或使用：
-    dsh plugin --profile desktop add github:Froler27/SkyForge
+    dsh plugin --profile desktop add github:Froler27/SkyForge#11e918ac87d3a068d168b3dff82d39a8a636bb95
 安装并启用后，进入插件详情页。API Key 仍通过 DSH 本机 Credentials 保存，不写入项目文件或 GitHub。
+
+### 插件更新
+
+SkyForge 插件详情页提供「检查更新」按钮。更新检查读取 GitHub `main` 分支的最新提交和 `package.json` 版本；只有版本号递增时才提供更新。
+
+为了让 DSH 能够安全回滚 Git 插件，安装源必须固定到完整 commit SHA。旧版通过未固定分支安装的用户，需要先执行上面的固定 commit 安装命令一次。此后可在插件详情页检查并更新到新版本。每次发布新版本时，维护者必须递增 `package.json` 的 SemVer 版本号。
 
 ## Blender 安装路径
 PowerShell:
