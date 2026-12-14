@@ -49,7 +49,7 @@
     "prepare": "npm run build:client",
     "prepack": "npm run build:client",
     "test": "node --test",
-    "check": "node --check src/dsh/index.js && node --check src/dsh/register.js && node --check src/core/blender.js && node --check src/cli.js && node --check src/client/index.js && npm run build:client"
+    "check": "node --check src/dsh/index.js && node --check src/dsh/register.js && node --check src/core/blender.js && node --check src/cli.js && node --check src/client/index.js && npm run build:client && node --check lib/client.js"
   },
   "repository": {
     "type": "git",
