@@ -92,7 +92,7 @@ function LocalModelViewer(){
   error?h('p',{role:'alert',style:{color:'#e46b6b',fontSize:13,margin:0}},error):null,
   stats?h('div',{style:{...panel,display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(120px,1fr))',gap:8}},
    cell('网格数量',stats.meshes.toLocaleString()),cell('顶点数',stats.vertices.toLocaleString()),cell('三角面',stats.triangles.toLocaleString()),cell('材质',stats.materials.toLocaleString()),cell('贴图',stats.textures.toLocaleString()),cell('动画',stats.animations.toLocaleString()),cell('骨骼网格',stats.skinned.toLocaleString()),cell('尺寸（场景单位）',fmt(stats.dimensions.x)+' × '+fmt(stats.dimensions.y)+' × '+fmt(stats.dimensions.z))):null,
-  clips.length?h('div',{style:{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}},h('label',{htmlFor:'skyforge-animation'},'动画片段'),h('select',{id:'skyforge-animation',value:clip,onChange:e=>setClip(Number(e.target.value)),style:button},...clips.map((c,i)=>h('option',{key:i,value:i},c.name||('Animation '+(i+1))))):null,
+  clips.length?h('div',{style:{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}},h('label',{htmlFor:'skyforge-animation'},'动画片段'),h('select',{id:'skyforge-animation',value:clip,onChange:e=>setClip(Number(e.target.value)),style:button},...clips.map((c,i)=>h('option',{key:i,value:i},c.name||('Animation '+(i+1)))))):null,
   h('p',{style:muted},'提示：GLB 通常内嵌贴图，可直接选择单个文件。对于引用外部资源的 glTF，请同时选择主文件、BIN 和贴图文件。')
  );
 }
