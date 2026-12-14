@@ -2,7 +2,7 @@
 
 Agentic 3D Asset Creation Framework | 面向大模型的通用三维资产创作框架
 
-**状态：v0.1.1 alpha**。支持 CLI 与 DSH 原生插件；桌面版图形化配置页现已加入。当前模型后端为火山方舟 Seed3D、Hyper3D、Hitem3D，架构不绑定供应商。
+**状态：v0.1.2 alpha**。支持 CLI 与 DSH 原生插件；桌面版图形化配置页现已加入。当前模型后端为火山方舟 Seed3D、Hyper3D、Hitem3D，架构不绑定供应商。
 
 ## 安装 DSH 插件
 
