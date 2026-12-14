@@ -1,15 +1,40 @@
 {
-  "name":"dsh-skyforge",
-  "version":"0.1.0",
-  "description":"SkyForge: provider-independent AI 3D asset creation and a native DeepSeek Harness plugin",
-  "type":"module",
-  "main":"src/dsh/index.js",
-  "exports":{".":"./src/dsh/index.js","./core":"./src/core/index.js"},
-  "bin":{"skyforge":"./src/cli.js"},
-  "files":["src","skills","cordis.patch.yml","README.md"],
-  "engines":{"node":">=22","dsh":">=0.2.0 <0.3.0"},
-  "peerDependencies":{"@deepseek-ai/dsh-tools":"*"},
-  "dsh":{"bundle":{"patch":"./cordis.patch.yml"}},
-  "scripts":{"test":"node --test","check":"node --check src/dsh/index.js && node --check src/cli.js"},
-  "repository":{"type":"git","url":"https://github.com/Froler27/SkyForge.git"}
+  "name": "dsh-skyforge",
+  "version": "0.1.0",
+  "description": "SkyForge: provider-independent AI 3D asset creation and a native DeepSeek Harness plugin",
+  "type": "module",
+  "main": "src/dsh/index.js",
+  "exports": {
+    ".": "./src/dsh/index.js",
+    "./core": "./src/core/index.js"
+  },
+  "bin": {
+    "skyforge": "./src/cli.js"
+  },
+  "files": [
+    "src",
+    "skills",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.0-0 <0.2.1-0 || >=0.2.1-0 <0.2.2-0 || >=0.2.2-0 <0.2.3-0 || >=0.2.3-0 <0.2.4-0 || >=0.3.0-0 <0.3.1-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "*"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/dsh/index.js && node --check src/cli.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Froler27/SkyForge.git"
+  }
 }

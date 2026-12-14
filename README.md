@@ -51,7 +51,7 @@ node src/cli.js download --id cgt-EXAMPLE --output ./skyforge-output
 
 ## DSH 原生插件
 
-安装目标为支持 Cordis bundle 和 native approval API 的 DSH 0.2.x；实际兼容性尚待真实宿主验证。源码安装：
+安装目标为支持 Cordis bundle 和 native approval API 的 DSH 0.2.x / 0.3.0 预发行版；实际兼容性尚待真实宿主验证。源码安装：
 
 ```sh
 dsh plugin --profile web add github:Froler27/SkyForge
