@@ -16,5 +16,6 @@ jobs:
       - run: npm ls esbuild three
       - run: node --check src/client/index.js
       - run: npm run build:client
+      - run: node -e "const fs=require('node:fs');const s=fs.readFileSync('lib/client.js','utf8');console.log('CLIENT_BUNDLE_DEBUG',s.length,JSON.stringify(s.slice(0,160)),s.includes('window.__ModuleLoader__.load'))"
       - run: npm test
       - run: npm run check
