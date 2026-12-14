@@ -1,6 +1,5 @@
 import {spawn} from 'node:child_process';
-import {access,mkdir,mkdtemp,readdir,realpath,rm,stat,writeFile} from 'node:fs/promises';
-import {constants} from 'node:fs';
+import {mkdir,mkdtemp,readdir,realpath,rm,stat,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {basename,dirname,extname,join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -8,7 +7,7 @@ import {createHash} from 'node:crypto';
 const MODEL_EXTENSIONS=new Set(['.glb','.gltf']);
 const MAX_MODEL_BYTES=1024*1024*1024;
 const RESULT_MARKER='SKYFORGE_RESULT:';
-const INSPECT_SCRIPT=String.raw\`import bpy, json, sys
+const INSPECT_SCRIPT=String.raw`import bpy, json, sys
 from mathutils import Vector
 args=sys.argv[sys.argv.index("--")+1:]
 with open(args[0], "r", encoding="utf-8") as f: cfg=json.load(f)
@@ -44,8 +43,8 @@ animations=sum(1 for action in bpy.data.actions)
 dimensions=[0,0,0] if mesh_count == 0 else [round(maxs.x-mins.x,5),round(maxs.y-mins.y,5),round(maxs.z-mins.z,5)]
 result={"ok":True,"file":cfg["inputPath"],"objects":len(bpy.context.scene.objects),"meshes":mesh_count,"vertices":vertices,"triangles":triangles,"skinnedMeshes":skinned,"materials":materials,"textures":textures,"animationActions":animations,"dimensions":dimensions,"blender":bpy.app.version_string}
 print("SKYFORGE_RESULT:"+json.dumps(result,ensure_ascii=False))
-\`;
-const RENDER_SCRIPT=String.raw\`import bpy, json, sys, os
+`;
+const RENDER_SCRIPT=String.raw`import bpy, json, sys, os
 from mathutils import Vector
 args=sys.argv[sys.argv.index("--")+1:]
 with open(args[0], "r", encoding="utf-8") as f: cfg=json.load(f)
@@ -104,8 +103,8 @@ for name,direction in directions.items():
     files.append(scene.render.filepath)
 result={"ok":True,"input":cfg["inputPath"],"outputDirectory":cfg["outputDirectory"],"files":files,"resolution":cfg["resolution"],"samples":cfg["samples"],"engine":"Cycles","blender":bpy.app.version_string}
 print("SKYFORGE_RESULT:"+json.dumps(result,ensure_ascii=False))
-\`;
-const EXPORT_SCRIPT=String.raw\`import bpy, json, sys, os
+`;
+const EXPORT_SCRIPT=String.raw`import bpy, json, sys, os
 args=sys.argv[sys.argv.index("--")+1:]
 with open(args[0], "r", encoding="utf-8") as f: cfg=json.load(f)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -123,7 +122,7 @@ if ratio < 0.999999:
 bpy.ops.export_scene.gltf(filepath=cfg["outputPath"],export_format="GLB",export_apply=True,export_materials="EXPORT",export_image_format="AUTO",export_animations=True)
 result={"ok":True,"input":cfg["inputPath"],"output":cfg["outputPath"],"bytes":os.path.getsize(cfg["outputPath"]),"decimateRatio":ratio,"blender":bpy.app.version_string}
 print("SKYFORGE_RESULT:"+json.dumps(result,ensure_ascii=False))
-\`;
+`;
 
 async function findBlenderExecutable(){
  const configured=process.env.SKYFORGE_BLENDER_PATH;
@@ -174,8 +173,8 @@ async function validateInput(inputPath){
 }
 async function ensureNewFile(file){
  const target=resolve(file);
- try{await access(target);throw new Error('Refusing to overwrite existing file: '+target);}catch(error){if(error?.message?.startsWith('Refusing to overwrite'))throw error;}
  await mkdir(dirname(target),{recursive:true});
+ await writeFile(target,'',{flag:'wx'});
  return target;
 }
 async function ensureNewDirectory(directory){
@@ -217,7 +216,8 @@ export async function exportBlenderGlb(inputPath,outputPath,{decimateRatio=1,sig
  const target=resolve(outputPath);
  if(extname(target).toLowerCase()!=='.glb')throw new Error('outputPath must end with .glb');
  await ensureNewFile(target);
- return runScript(EXPORT_SCRIPT,{inputPath:file,outputPath:target,decimateRatio},{signal,timeoutMs:900000});
+ try{return await runScript(EXPORT_SCRIPT,{inputPath:file,outputPath:target,decimateRatio},{signal,timeoutMs:900000});}
+ catch(error){await rm(target,{force:true});throw error;}
 }
 export async function runBlenderPython(script,{timeoutSeconds=120,signal}={}){
  if(typeof script!=='string'||!script.trim()||script.length>32000)throw new Error('script must contain 1 to 32000 characters');

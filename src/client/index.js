@@ -54,14 +54,14 @@ function LocalModelViewer(){
    const lookup=new Map();
    for(const file of files){const url=URL.createObjectURL(file);urls.push(url);const rel=file.webkitRelativePath||file.name;if(!lookup.has(rel))lookup.set(rel,url);if(!lookup.has(file.name))lookup.set(file.name,url);}
    const manager=new THREE.LoadingManager();
-   manager.setURLModifier(raw=>{if(/^(data:|blob:|https?:)/i.test(raw))return raw;let clean=raw.split(/[?#]/,1)[0];try{clean=decodeURIComponent(clean);}catch{}clean=clean.replace(/\\/g,'/').replace(/^\.\//,'');for(const candidate of [clean,clean.split('/').pop()])if(lookup.has(candidate))return lookup.get(candidate);return raw;});
+   manager.setURLModifier(raw=>{if(/^(data:|blob:)/i.test(raw))return raw;if(/^https?:/i.test(raw))throw new Error('Remote glTF dependencies are blocked; select local files instead.');let clean=raw.split(/[?#]/,1)[0];try{clean=decodeURIComponent(clean);}catch{}clean=clean.replace(/\\/g,'/').replace(/^\.\//,'');for(const candidate of [clean,clean.split('/').pop()])if(lookup.has(candidate))return lookup.get(candidate);throw new Error('Missing local glTF dependency: '+raw+'. Select all referenced files.');});
    const loader=new GLTFLoader(manager),data=await main.arrayBuffer();
    const gltf=await new Promise((resolve,reject)=>loader.parse(data,'',resolve,reject)),root=gltf.scene||gltf.scenes?.[0];
    if(!root)throw new Error('文件中没有可显示的 glTF Scene。');
    const v=view.current;if(!v)throw new Error('预览器尚未初始化。');
    if(v.root){v.scene.remove(v.root);disposeTree(v.root);}
    root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root);if(bounds.isEmpty())throw new Error('模型没有可渲染的网格几何。');
-   const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());root.position.sub(center);root.updateMatrixWorld(true);v.scene.add(root);v.root=root;
+   const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());const holder=new THREE.Group();holder.add(root);holder.position.sub(center);holder.updateMatrixWorld(true);v.scene.add(holder);v.root=holder;
    const max=Math.max(size.x,size.y,size.z,0.01),floorY=-size.y/2-0.015;
    const floor=new THREE.Mesh(new THREE.PlaneGeometry(max*8,max*8),new THREE.MeshStandardMaterial({color:0x171f2b,roughness:0.92}));floor.rotation.x=-Math.PI/2;floor.position.y=floorY;floor.receiveShadow=true;
    if(v.floor){v.scene.remove(v.floor);v.floor.geometry.dispose();v.floor.material.dispose();}v.floor=floor;v.scene.add(floor);

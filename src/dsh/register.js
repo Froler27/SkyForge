@@ -1,4 +1,5 @@
 import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {SkyForge,ArkClient,downloadAsset,defaultOutputDirectory} from '../core/index.js';
 import {blenderInfo,inspectBlenderAsset,renderBlenderViews,exportBlenderGlb,runBlenderPython} from '../core/blender.js';
