@@ -56,7 +56,7 @@ test('DSH client bundle registers the SkyForge bundle settings page',async()=>{
  const source=await readFile(new URL('../lib/client.js',import.meta.url),'utf8');const registrations=[];
  vm.runInNewContext(source,{window:{__ModuleLoader__:{load:entry=>registrations.push(entry)}}});
  assert.equal(registrations.length,1);assert.equal(registrations[0].id,'dsh-skyforge');
- const fakeReact={createElement:(type,props)=>({type,props}),useState:initial=>[initial,()=>{}],useEffect:()=>{}};
+ const fakeReact={createElement:(type,props)=>({type,props}),useState:initial=>[initial,()=>{}],useEffect:effect=>{effect();}};
  const exports=registrations[0].factory(name=>{if(name==='react')return fakeReact;throw new Error('Unexpected external '+name);});
  assert.deepEqual(Array.from(exports.inject),['slots','remote','remote.credentials']);
  let registered;const ctx={remote:{credentials:{describe:async()=>({ok:true,value:{configured:false,writable:true}})},$on:()=>()=>{}},slots:{inject:(_name,fn)=>fn(),register:(options,component)=>{registered={options,component};}}};
