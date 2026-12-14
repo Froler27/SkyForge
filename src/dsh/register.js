@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {SkyForge,downloadAsset} from '../core/index.js';
-const str=(description,required=false)=>({type:'string',description,required});
+const str=(description,required=false)=>({type:'string',description,...(required?{required:true}:{})});
 const opts={model:str('Model ID from skyforge_list_models',true),prompt:str('English prompt, Hyper3D only'),images:{type:'array',items:{type:'string'},description:'HTTPS reference image URLs; no local paths or data URIs in native tool'},views:str('Hitem3D four-bit front/back/left/right mask'),format:str('Output format, default glb'),resolution:str('Hitem3D: 1536 or 1536pro'),detail:str('low, medium, high'),geometryOnly:{type:'boolean'}};
 const jsonOutput={schema:{type:'string'},render:(_args,value)=>[{type:'text',text:value}]};
 const skillUrl=new URL('../../skills/skyforge/SKILL.md',import.meta.url);

@@ -2,7 +2,7 @@
 
 Agentic 3D Asset Creation Framework | 面向大模型的通用三维资产创作框架
 
-**状态：v0.1 开发预览（alpha）**。不绑定任何供应商或 Harness。当前核心、CLI 与 DSH 原生工具通过离线测试；尚待真实 DSH 版本与方舟 API 联调。无 npm 正式发布。
+**状态：v0.1 开发预览（alpha）**。不绑定任何供应商或 Harness。当前核心、CLI 与 DSH 原生工具通过离线测试；DSH 0.3.0-rc.1 Web 宿主已完成安装、启动与工具/Skill 注册验证；尚待真实方舟 API 联调。无 npm 正式发布。
 
 ## 快速开始
 
@@ -51,7 +51,7 @@ node src/cli.js download --id cgt-EXAMPLE --output ./skyforge-output
 
 ## DSH 原生插件
 
-安装目标为支持 Cordis bundle 和 native approval API 的 DSH 0.2.x / 0.3.0 预发行版；实际兼容性尚待真实宿主验证。源码安装：
+安装目标为支持 Cordis bundle 和 native approval API 的 DSH 0.2.x / 0.3.0 预发行版；已验证 0.3.0-rc.1 Web 宿主；其他版本尚未实测。源码安装：
 
 ```sh
 dsh plugin --profile web add github:Froler27/SkyForge
@@ -79,7 +79,8 @@ dsh plugin --profile web add ./SkyForge
 
 - [x] Core / 三个 Ark 模型适配 / 费用估算 / 异步任务 / 文件下载 / CLI
 - [x] DSH bundle / 原生 tool 注册 / 内置 Skill / 审批逻辑（mock 测试）
-- [ ] 真实 DSH 安装测试、真实 API 集成测试
+- [x] DSH 0.3.0-rc.1 Web 宿主安装、启动、工具及 Skill 注册测试
+- [ ] 真实 API 集成测试（需要本地 API Key 和费用授权）
 - [ ] DSH 本地图片输入、安全解压、TOS 临时 URL、任务持久化
 - [ ] DSH Web 侧栏、Three.js 模型查看器、历史记录
 - [ ] 通用 Tool Registry、Blender、其他供应商、MCP

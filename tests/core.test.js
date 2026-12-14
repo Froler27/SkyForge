@@ -48,6 +48,9 @@ test('native registration and one-shot approval fail closed',async()=>{
  const f={models:()=>[],estimate:()=>({estimatedCost:1.8}),submit:async()=>{submits++;return {id:'cgt-example'};}};
  registerSkyForge(ctx,x=>x,f);
  assert.equal(tools.size,5);
+ const schema=tools.get('skyforge_generate').parameters;
+ assert.equal(schema.model.required,true);
+ assert.ok(!Object.hasOwn(schema.prompt,'required'));
  assert.equal((await provider.list())[0].name,'skyforge');
  assert.match((await provider.get()).content,/skyforge_list_models/);
  const generate=tools.get('skyforge_generate');
