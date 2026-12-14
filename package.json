@@ -1,6 +1,6 @@
 {
   "name": "dsh-skyforge",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "SkyForge: provider-independent agentic 3D asset creation, local preview and Blender automation for DSH",
   "type": "module",
   "main": "src/dsh/index.js",

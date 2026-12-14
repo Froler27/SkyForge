@@ -96,6 +96,98 @@ function LocalModelViewer(){
   h('p',{style:muted},'提示：GLB 通常内嵌贴图，可直接选择单个文件。对于引用外部资源的 glTF，请同时选择主文件、BIN 和贴图文件。')
  );
 }
+
+const SKYFORGE_REPO='Froler27/SkyForge';
+function compareSemver(a,b){
+ const parse=v=>{const m=String(v||'').match(/^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/);return m?m.slice(1,4).map(Number):null;};
+ const x=parse(a),y=parse(b);if(!x||!y)return null;
+ for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i]?1:-1;}return 0;
+}
+async function githubJson(url){
+ const response=await fetch(url,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+ if(!response.ok)throw new Error('GitHub 请求失败（HTTP '+response.status+'）。');
+ return response.json();
+}
+function SkyForgeUpdateAction({subject,remote}){
+ const [phase,setPhase]=React.useState('checking'),[latest,setLatest]=React.useState(null),[source,setSource]=React.useState(''),[canUpdate,setCanUpdate]=React.useState(false),[message,setMessage]=React.useState('正在检查 SkyForge 最新版本…'),[copied,setCopied]=React.useState(false);
+ const [error,setError]=React.useState('');
+ const busy=phase==='checking'||phase==='updating';
+ async function check(){
+  setPhase('checking');setError('');setCopied(false);setMessage('正在检查 SkyForge 最新版本…');
+  try{
+   const [inventory,head]=await Promise.all([
+    remote.pluginManager.listBundles({}),
+    githubJson('https://api.github.com/repos/'+SKYFORGE_REPO+'/commits/main')
+   ]);
+   if(!inventory?.ok)throw new Error(inventory?.error?.message||'无法读取 DSH 插件安装信息。');
+   const bundle=inventory.value?.find(item=>item.name==='dsh-skyforge');
+   if(!bundle||!bundle.installed)throw new Error('DSH Host 没有报告已安装的 dsh-skyforge 组合包。');
+   const sha=head?.sha;
+   if(typeof sha!=='string'||! /^[0-9a-f]{40}$/i.test(sha))throw new Error('GitHub 没有返回有效的 main commit。');
+   const manifest=await githubJson('https://api.github.com/repos/'+SKYFORGE_REPO+'/contents/package.json?ref='+sha);
+   if(manifest?.encoding!=='base64'||typeof manifest.content!=='string')throw new Error('无法读取 GitHub 上的 package.json。');
+   const bytes=Uint8Array.from(atob(manifest.content.replace(/\s/g,'')),ch=>ch.charCodeAt(0));
+   const remotePackage=JSON.parse(new TextDecoder().decode(bytes));
+   if(remotePackage.name!=='dsh-skyforge'||typeof remotePackage.version!=='string')throw new Error('远端 package.json 的包名或版本不正确。');
+   const current=bundle.version||subject.pkg.version||'';
+   const comparison=compareSemver(remotePackage.version,current);
+   const pinned=bundle.update==='git';
+   setLatest({version:remotePackage.version,sha,spec:'github:'+SKYFORGE_REPO+'#'+sha,current});
+   setSource(bundle.source||'未知');
+   setCanUpdate(pinned&&comparison===1);
+   setPhase('ready');
+   if(comparison===1&&!pinned)setMessage('发现新版本 v'+remotePackage.version+'。当前来源是未固定的 Git 分支，DSH 无法安全回滚更新；请先执行一次固定 commit 迁移。');
+   else if(comparison===1)setMessage('发现新版本：v'+current+' → v'+remotePackage.version+'。');
+   else if(comparison===0)setMessage('SkyForge 已是最新版本 v'+current+(pinned?'。':'；建议固定 Git commit，以启用后续安全更新。'));
+   else if(comparison===-1)setMessage('当前安装版本 v'+current+' 高于仓库版本 v'+remotePackage.version+'。');
+   else setMessage('无法比较版本号。当前来源：'+(bundle.source||'未知')+'。');
+  }catch(e){setPhase('error');setError(e?.message||String(e));setMessage('检查更新失败。');}
+ }
+ React.useEffect(()=>{void check();},[]);
+ async function copyMigration(){
+  if(!latest)return;
+  const command='dsh plugin --profile desktop add '+latest.spec;
+  try{
+   await navigator.clipboard.writeText(command);setCopied(true);
+  }catch{
+   setError('无法访问剪贴板，请手动复制命令：'+command);
+  }
+ }
+ async function update(){
+  if(!latest||!canUpdate||busy)return;
+  const ok=window.confirm('确认将 SkyForge 从 v'+latest.current+' 更新到 v'+latest.version+'？\n\n更新源：'+latest.spec+'\n\nDSH 将使用插件管理器执行更新；若安装失败，会尝试恢复原版本。');
+  if(!ok)return;
+  setPhase('updating');setError('');setMessage('正在更新 SkyForge…');
+  try{
+   const requestId=globalThis.crypto?.randomUUID?.();
+   const answer=await remote.pluginManager.updateBundle('dsh-skyforge',latest.version,{spec:latest.spec,...requestId?{requestId}:{}});
+   if(!answer?.ok)throw new Error(answer?.error?.message||'DSH 插件管理器拒绝了更新请求。');
+   const outcome=answer.value,result=outcome?.result;
+   if(result?.application==='failed'||result?.application==='cancelled'){
+    const diagnostic=result?.error?.diagnostic||result?.packageResult?.output||result?.error?.code||'更新未完成。';
+    if(outcome?.restore?.application==='failed')throw new Error('更新失败，且原版本恢复也失败：'+diagnostic+'；恢复错误：'+(outcome.restore.error?.diagnostic||outcome.restore.packageResult?.output||'未知错误'));
+    throw new Error('更新未完成，原版本已保留或恢复：'+diagnostic);
+   }
+   if(result?.application==='restart-required'){
+    setPhase('ready');setMessage('已安装 v'+latest.version+'，需要重启 DSH 后生效。');
+   }else if(result?.application==='applied'){
+    setPhase('ready');setMessage('SkyForge 已更新到 v'+latest.version+'。如果页面尚未刷新，请重新打开插件页面。');
+   }else{
+    setPhase('ready');setMessage('更新操作已返回。请刷新插件列表确认当前版本。');
+   }
+  }catch(e){setPhase('error');setError(e?.message||String(e));setMessage('更新失败。');}
+ }
+ if(subject?.kind!=='bundle'||subject.pkg?.name!=='dsh-skyforge')return null;
+ return h('div',{style:{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap',margin:'4px 0 12px'}},
+  h('button',{type:'button',style:{...button,background:'var(--dsw-accent, #2563eb)',color:'#fff',borderColor:'transparent',opacity:busy?0.65:1},disabled:busy,onClick:()=>void check()},phase==='checking'?'检查中…':'检查更新'),
+  canUpdate?h('button',{type:'button',style:{...button,background:'var(--dsw-accent, #2563eb)',color:'#fff',borderColor:'transparent'},disabled:busy,onClick:()=>void update()},phase==='updating'?'更新中…':'更新到 v'+latest.version):null,
+  latest&&compareSemver(latest.version,latest.current)===1&&!canUpdate?h('button',{type:'button',style:button,onClick:()=>void copyMigration()},copied?'已复制迁移命令':'复制首次更新命令'):null,
+  h('span',{role:'status','aria-live':'polite',style:{...muted,flexBasis:'100%'}},message),
+  source?h('span',{style:{...muted,flexBasis:'100%',fontSize:11}},'当前安装来源：'+source):null,
+  error?h('span',{role:'alert',style:{color:'#e05252',fontSize:12,flexBasis:'100%'}},error):null
+ );
+}
+
 function ConfigPage({view,remote}){
  const [configured,setConfigured]=React.useState(false),[writable,setWritable]=React.useState(true),[source,setSource]=React.useState(''),[draft,setDraft]=React.useState(''),[loading,setLoading]=React.useState(true),[saving,setSaving]=React.useState(false),[error,setError]=React.useState(''),[notice,setNotice]=React.useState(''),[tab,setTab]=React.useState('settings');
  async function refresh(){setLoading(true);setError('');try{const r=await remote.credentials.describe([API_KEY_REF]);if(!r.ok)throw new Error(r.error?.message||'读取密钥状态失败');const info=r.value?.[API_KEY_REF];if(!info)throw new Error('凭据状态响应缺少 ARK_API_KEY。');setConfigured(Boolean(info.configured));setWritable(Boolean(info.writable));setSource(info.source||'');}catch(e){setError(e?.message||String(e));}finally{setLoading(false);}}
@@ -120,4 +212,4 @@ function ConfigPage({view,remote}){
   notice?h('p',{role:'status',style:{color:'#22a06b',fontSize:13}},notice):null
  );
 }
-export default {inject:['slots','remote','remote.credentials'],apply:function(ctx){const remote=ctx.remote;ctx.slots.inject('plugins.bundle.config',function(){ctx.slots.register({name:'plugins.bundle.config',key:'dsh-skyforge',locale:'skyforge'},function(props){return h(ConfigPage,{...props,remote});});});}};
+export default {inject:['slots','remote','remote.credentials','remote.pluginManager'],apply:function(ctx){const remote=ctx.remote;ctx.slots.inject('plugins.bundle.config',function(){ctx.slots.register({name:'plugins.bundle.config',key:'dsh-skyforge',locale:'skyforge'},function(props){return h(ConfigPage,{...props,remote});});});ctx.slots.inject('plugins.detail.actions',function(){ctx.slots.register({name:'plugins.detail.actions',id:'dsh-skyforge-update',order:-100},function(props){return h(SkyForgeUpdateAction,{...props,remote});});});}};
