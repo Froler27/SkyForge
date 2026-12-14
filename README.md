@@ -2,89 +2,69 @@
 
 Agentic 3D Asset Creation Framework | 面向大模型的通用三维资产创作框架
 
-**状态：v0.1.3 alpha**。支持 CLI 与 DSH 原生插件；桌面版图形化配置页现已加入。当前模型后端为火山方舟 Seed3D、Hyper3D、Hitem3D，架构不绑定供应商。
+**状态：v0.2.0 alpha**。SkyForge 是面向大模型和 Agent 的通用 3D 资产创作框架，支持多供应商生成服务、DSH 原生工具、本地 GLB/glTF 预览和 Blender 自动化。
 
-## 安装 DSH 插件
+## 本版本
 
-在 DSH 桌面版或 Web 版的「插件」页面添加包名：
+### 阶段一：本地 3D 资产查看器
+在 DSH → Plugins → Installed → SkyForge → 3D 资产预览 中：
+- 本地选择或拖入 GLB / glTF，不上传服务器。
+- GLB 单文件直接加载；glTF 可同时选择主文件、外部 BIN 和贴图。
+- Three.js + GLTFLoader，支持 PBR 材质、环境光照、轨道旋转、缩放、平移。
+- 前、后、左、右、顶视角，线框切换。
+- 显示网格、顶点、三角面、材质、贴图、骨骼网格、动画数量和模型尺寸。
+- 播放 / 暂停 glTF 动画并选择动画片段。
 
-    dsh-skyforge
+### 阶段二：Blender 自动化
+DSH Agent 获得以下工具：
+| 工具 | 功能 |
+|---|---|
+| skyforge_blender_info | 检查本机 Blender 安装与版本 |
+| skyforge_blender_inspect | 检查几何、尺寸、材质、贴图、动画 |
+| skyforge_blender_render_views | 使用 Cycles 输出前后左右四视图 |
+| skyforge_blender_export_glb | 导出新 GLB，可选 Decimate 面数优化 |
+| skyforge_blender_run_python | 在一次性审批后执行 Blender Python |
 
-或通过 CLI 安装：
+Blender 工具直接在 DSH Host 所在机器运行。需要本机已安装 Blender；不会自动下载或安装。默认通过 PATH 检测，也可设置 SKYFORGE_BLENDER_PATH。
 
-    dsh plugin --profile desktop add github:Froler27/SkyForge
-    dsh plugin --profile web add github:Froler27/SkyForge
+所有 Blender 文件操作均要求一次性审批。渲染创建新目录，导出拒绝覆盖已有文件。任意 Python 工具会显示脚本预览和 SHA-256，并明确要求审批。
 
-安装并启用后，打开 DSH「插件」→「已安装插件」→「SkyForge」，即可看到图形化配置页面。
-
-## 图形化配置 API Key
-
-在 SkyForge 插件详情页的「服务配置」区域：
-
-1. 输入火山方舟 API Key。
-2. 点击「保存 API Key」。
-3. 页面只显示是否已配置，不会回显密钥。
-4. 可在同一页面替换或移除密钥。
-
-密钥通过 DSH credentials 服务写入本机凭据存储，不写入 cordis.patch.yml、项目文件、聊天记录或 GitHub。插件每次请求都会重新解析凭据，因此修改后无需重启 DSH。若 DSH 以只读环境变量提供密钥，页面会显示来源并提示在启动环境中修改。
-
-模型默认下载到用户主目录下的 SkyForgeAssets；可选用 SKYFORGE_OUTPUT_DIR 覆盖。
-
-## CLI
-
-需要 Node.js 22+（推荐 Node 24）：
-
-    git clone https://github.com/Froler27/SkyForge.git
-    cd SkyForge
+## 安装与构建
+需要 Node.js 22+（推荐 Node 24）。
+从 GitHub 安装时，SkyForge 使用 prepare 生命周期脚本构建 DSH 浏览器 bundle。安装器若询问是否允许构建脚本，请确认来源为 SkyForge 仓库后允许。若本地克隆：
+    npm install
     npm test
-    node src/cli.js models
-    node src/cli.js estimate --model hyper3d --prompt "A treasure chest"
+    npm run check
+    npm run build:client
+prepare 和 prepack 会调用 esbuild 将 Three.js、GLTFLoader、OrbitControls、RoomEnvironment 打包到 lib/client.js；React 由 DSH ModuleLoader 提供，不会被重复打包。
 
-设置 API Key 后，CLI 也可通过环境变量调用：
+## DSH 插件安装
+在 DSH Plugins 页面添加 dsh-skyforge，或使用：
+    dsh plugin --profile desktop add github:Froler27/SkyForge
+安装并启用后，进入插件详情页。API Key 仍通过 DSH 本机 Credentials 保存，不写入项目文件或 GitHub。
 
+## Blender 安装路径
 PowerShell:
-    $env:ARK_API_KEY = "<YOUR_KEY>"
-    node src/cli.js submit --model hyper3d --prompt "A treasure chest" --yes
+    $env:SKYFORGE_BLENDER_PATH = "C:\Program Files\Blender Foundation\Blender 4.5\blender.exe"
+macOS / Linux:
+    export SKYFORGE_BLENDER_PATH="/path/to/blender"
+也可以直接将 Blender 可执行文件加入 PATH。插件不会尝试联网安装 Blender。
 
-Bash:
-    export ARK_API_KEY='<YOUR_KEY>'
-    node src/cli.js submit --model hyper3d --prompt "A treasure chest" --yes
-
---yes 表示明确授权本次付费任务。等待超时后复用任务 ID，不要重新提交。下载保存原始 ZIP 或 GLB，不自动解压。
-
-## 当前模型
-
+## 当前云端生成模型
 | 模型 | 能力 | 参考价格 |
 |---|---|---:|
 | Seed3D 2.0 | 单图生成 | ¥2.40 |
-| Hyper3D Gen2 | 文本 / 单图 / 多视图 | ¥1.80 |
+| Hyper3D Gen2 | 文本 / 图片 | ¥1.80 |
 | Hitem3D 2.0 | 单图 / 多视图 | ¥5.80–13.05 |
+费用以供应商控制台实际计费为准。
 
-费用以方舟控制台实际计费为准。
-
-## DSH 原生工具
-
-- skyforge_list_models
-- skyforge_estimate_cost
-- skyforge_generate（付费创建前需一次性审批）
-- skyforge_task_status
-- skyforge_download
-
-## 项目结构
-
-- src/core/：独立于 DSH 的生成核心与 Provider Registry。
-- src/cli.js：命令行入口。
-- src/dsh/：DSH Host 插件与原生工具。
-- src/client/：DSH 桌面/Web 图形化配置页。
-- lib/client.js：DSH 客户端模块加载的 factory bundle。
-- providers/：各生成服务适配器。
-
-未来计划：本地图片导入、GLB 自动解压与检查、Three.js 预览、Blender 建模工具、更多云端与本地供应商、MCP。
+## DSH Agent 工作流
+用户描述资产 → 查询模型与费用并授权 → 生成 GLB → 下载本地 → SkyForge 本地预览 → Blender 检查与四视图渲染 → 可选优化并导出新 GLB。
 
 ## 安全边界
-
-- API Key 仅由 DSH Host 凭据服务读取；浏览器配置页只能写入和查看配置状态，不能读取密钥明文。
-- 不自动重试付费任务。
-- 生成前显示费用估算并要求一次性授权。
-- 下载不覆盖已有文件。
-- 图片上传到模型供应商前，应由用户明确授权。
+- API Key 仅由 DSH Host Credentials 读取。
+- 本地预览器使用浏览器 File API，不上传模型。
+- Blender 运行本地进程；读写文件、渲染、导出均需一次性审批。
+- 不自动覆盖已有文件。
+- 任意 Blender Python 代码需要单独审批，且会显示脚本预览与 SHA-256。
+- 不自动重试付费生成任务。

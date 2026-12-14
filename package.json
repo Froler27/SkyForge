@@ -1,23 +1,60 @@
 {
   "name": "dsh-skyforge",
-  "version": "0.1.3",
-  "description": "SkyForge: provider-independent AI 3D asset creation and a native DeepSeek Harness plugin",
+  "version": "0.2.0",
+  "description": "SkyForge: provider-independent agentic 3D asset creation, local preview and Blender automation for DSH",
   "type": "module",
   "main": "src/dsh/index.js",
-  "exports": {".":"./src/dsh/index.js","./core":"./src/core/index.js","./client":"./lib/client.js"},
-  "bin": {"skyforge":"./src/cli.js"},
-  "files": ["src","lib/client.js","scripts","skills","cordis.patch.yml","README.md"],
-  "engines": {"node":">=22","dsh":">=0.3.0-rc.1"},
-  "peerDependencies": {"@deepseek-ai/dsh-tools":"*"},
+  "exports": {
+    ".": "./src/dsh/index.js",
+    "./core": "./src/core/index.js",
+    "./client": "./lib/client.js"
+  },
+  "bin": {
+    "skyforge": "./src/cli.js"
+  },
+  "files": [
+    "src",
+    "lib/client.js",
+    "scripts",
+    "skills",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.3.0-rc.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "*"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.0"
+  },
   "dsh": {
-    "bundle": {"patch":"./cordis.patch.yml"},
-    "client": {"platform":"web","inject":["@deepseek-ai/dsh-client-ui-plugin-manager","@deepseek-ai/dsh-api-remotes"]}
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
+    }
   },
   "scripts": {
-    "build:client":"node scripts/build-client.mjs",
-    "build":"npm run build:client",
-    "test":"node --test",
-    "check":"node --check src/dsh/index.js && node --check src/dsh/register.js && node --check src/cli.js && node --check src/client/index.js && node --check lib/client.js"
+    "build:client": "node scripts/build-client.mjs",
+    "build": "npm run build:client",
+    "prepare": "npm run build:client",
+    "prepack": "npm run build:client",
+    "test": "node --test",
+    "check": "node --check src/dsh/index.js && node --check src/dsh/register.js && node --check src/core/blender.js && node --check src/cli.js && node --check src/client/index.js && npm run build:client"
   },
-  "repository": {"type":"git","url":"https://github.com/Froler27/SkyForge.git"}
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Froler27/SkyForge.git"
+  }
 }
