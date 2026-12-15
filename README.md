@@ -97,8 +97,8 @@ prepare 和 prepack 会调用 esbuild 将 Three.js、GLTFLoader、OrbitControls�
 
 ## DSH 插件安装
 在 DSH Plugins 页面添加 dsh-skyforge，或使用：
-    dsh plugin --profile desktop add github:Froler27/SkyForge#ed274e7c1457d606a07ff23f2218a950529aded2
-上面的固定提交是旧版安全迁移入口；已有安装可直接通过插件详情页「检查更新」升级至 v0.3.0。安装并启用后，进入插件详情页。API Key 仍通过 DSH 本机 Credentials 保存，不写入项目文件或 GitHub。
+    dsh plugin --profile desktop add github:Froler27/SkyForge#ca6528b7d2dc21cd9eb56449626de006858f9ade
+上面的固定提交为 CI 验证通过的 v0.3.0；已有安装可直接通过插件详情页「检查更新」升级。安装并启用后，进入插件详情页。API Key 仍通过 DSH 本机 Credentials 保存，不写入项目文件或 GitHub。
 
 ### 插件更新
 
