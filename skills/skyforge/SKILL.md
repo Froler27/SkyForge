@@ -2,7 +2,7 @@
 name: skyforge
 description: Generate, inspect, preview and process 3D assets with SkyForge.
 ---
-For paid generation, call skyforge_list_models and skyforge_estimate_cost first. The user configures provider credentials in DSH Plugins → SkyForge; never ask for a key in chat. Explain provider, model, prompt/reference images, output format and estimated cost, then rely on native one-shot approval before skyforge_generate. Save the task ID; use skyforge_task_status and skyforge_download. Never blindly resubmit after a timeout.
+For paid generation, call skyforge_list_models and skyforge_estimate_cost first. The user configures provider credentials in DSH Plugins → SkyForge; never ask for a key in chat. Explain provider, model, prompt/reference images, output format and estimated cost, then rely on native one-shot approval before skyforge_generate. Save the task ID; use skyforge_task_status, skyforge_wait (bounded polling) and skyforge_download (one-shot approval). Never blindly resubmit after a timeout.
 
 Multi-view references:
 - Prefer named fields front, back, left, right, top in skyforge_estimate_cost and skyforge_generate. All images represent the same asset, not separate generation tasks. Ask the user to identify ambiguous views; never infer directions from file names alone when uncertain.

@@ -1,8 +1,68 @@
 # SkyForge · 天工
 
-Agentic 3D Asset Creation Framework | 面向大模型的通用三维资产创作框架
+Independent 3D Asset Agent Harness | 面向三维资产创作的独立 Agent Harness
 
-**状态：v0.3.0 alpha**。SkyForge 是面向大模型和 Agent 的通用 3D 资产创作框架，支持多供应商生成服务、DSH 原生工具、本地 GLB/glTF 预览和 Blender 自动化。
+**状态：v0.4.0 alpha**。SkyForge 是独立的三维资产创作 Agent Harness，同时提供 DSH 原生插件。独立终端模式无需安装 DSH，复用相同的云端生成、资产处理和 Blender 工具；DSH 集成保留本地 GLB/glTF 预览与设置界面。
+
+## 独立运行（v0.4.0）
+
+SkyForge 不只是 3D 模型 API 的封装。独立 Harness 自己管理 LLM 推理、工具调用、审批和会话，DSH 是可选的另一个宿主。
+
+```mermaid
+flowchart TD
+    CLI[SkyForge CLI] --> AGENT[独立 Agent Runtime]
+    AGENT --> LLM[LLM Provider]
+    AGENT --> TOOLS[共享工具目录]
+    DSH[DSH 插件] --> TOOLS
+    AGENT --> SESSION[本地会话]
+    TOOLS --> CLOUD[3D 生成供应商]
+    TOOLS --> BLENDER[Blender 本地工具]
+```
+
+### 快速上手（Windows PowerShell）
+
+安装 Node.js 22+（推荐 Node 24）。克隆项目，然后直接运行 Node CLI；独立模式不需要 DSH，也不需要先构建 DSH 浏览器 bundle。
+
+```powershell
+git clone https://github.com/Froler27/SkyForge.git
+cd SkyForge
+node src/cli.js help
+node src/cli.js config --base-url https://api.deepseek.com --llm-model "<已开通的支持工具调用的模型ID>" --key-env DEEPSEEK_API_KEY
+```
+
+在当前终端进程设置 **LLM Key** 和 **3D 生成 Key**（不要把真实密钥写进仓库或聊天记录）：
+
+```powershell
+$env:DEEPSEEK_API_KEY = "<你的语言模型 Key>"
+$env:ARK_API_KEY = "<你的火山方舟 3D Key>"
+node src/cli.js agent
+```
+
+也可以选择方舟兼容 Chat Completions 的语言模型接入点：`node src/cli.js config --base-url https://ark.cn-beijing.volces.com/api/v3 --llm-model "<语言模型ID或接入点ID>" --key-env ARK_API_KEY`。LLM 模型 ID 与 `hyper3d` 等 3D 生成模型 ID 是不同的。
+
+**其他兼容服务**：通过 base URL、LLM 模型 ID、凭据环境变量选择支持 Chat Completions function calling 的供应商。支持 HTTPS 和本机 HTTP，不要求使用特定品牌。无鉴权本地模型服务可使用 `--no-auth`。未实现原生 Anthropic Messages / Responses API 等其他协议，也不保证每个兼容端点支持全部工具调用字段。
+
+如果希望使用全局命令 `skyforge`，可在克隆目录中执行 `npm install --legacy-peer-deps` 和 `npm link`，或使用直接的 `node src/cli.js` 命令。npm 包名暂时保留 `dsh-skyforge`，避免破坏已安装的 DSH 插件。
+
+### Agent 交互与恢复
+
+```text
+skyforge agent
+skyforge agent --prompt "列出可用的 3D 生成模型"
+skyforge sessions
+skyforge agent --session <session-id>
+skyforge config
+```
+
+- `agent` 进入多轮终端对话，输入 `/exit` 结束；`--prompt` 执行单轮。
+- 使用 `--base-url`、`--llm-model`、`--key-env` 临时覆盖配置，或通过 `config` 保存默认设置。环境变量 `SKYFORGE_LLM_BASE_URL`、`SKYFORGE_LLM_MODEL`、`SKYFORGE_LLM_KEY_ENV` 也可覆盖配置文件。默认 Key 环境变量为 `SKYFORGE_LLM_API_KEY`。
+- 会话和非秘密配置存放在用户目录 `~/.skyforge`（Windows：`%USERPROFILE%/.skyforge`）；`SKYFORGE_HOME` 可指定独立目录。配置仅保存 URL、模型和凭据变量名，不保存 Key。会话包含发送给 LLM 的对话、工具参数和结果（含供应商需要的推理字段），以本地 JSON 保存，非加密；不要在对话中粘贴秘密。
+- 每次工具执行前都写入会话检查点，成功或错误后保存结果。恢复时未完成的工具调用标记为结果未知，不重新执行。不能跨模型/端点恢复旧会话，避免把历史意外发到另一供应商。崩溃遗留的 `.lock` 文件要先确认原进程已退出，再手动删除。
+- 付费生成、下载、Blender 文件操作和任意 Python 执行都需要逐次审批，在真实交互终端输入 `yes` 才授权。非交互终端默认拒绝；无自动全量授权。每轮最多尝试一次付费生成，默认最多 12 个 LLM 推理步骤。
+- `skyforge_wait` 有界查询已有任务，绝不重试生成。任意 Blender Python 未沙箱化，须仔细审核脚本；工具输出可能被发送给 LLM。
+- 独立模式第一版为 CLI，没有独立桌面 GUI 和内置 GLB 查看器；与 DSH 插件共享同一工具目录，DSH 界面仍可预览资产。独立模式可调用 Blender 生成、检查、渲染和处理 3D 文件，Blender 需自行安装。
+
+开发者可从 `dsh-skyforge/agent` 导入 `SkyForgeAgent`、`ChatCompletionProvider`、会话 API，或从 `dsh-skyforge/tools` 导入共享工具目录，用于以后接入更多宿主、LLM 协议和工具。
 
 ## 本版本
 
@@ -98,7 +158,7 @@ prepare 和 prepack 会调用 esbuild 将 Three.js、GLTFLoader、OrbitControls�
 ## DSH 插件安装
 在 DSH Plugins 页面添加 dsh-skyforge，或使用：
     dsh plugin --profile desktop add github:Froler27/SkyForge#ca6528b7d2dc21cd9eb56449626de006858f9ade
-上面的固定提交为 CI 验证通过的 v0.3.0；已有安装可直接通过插件详情页「检查更新」升级。安装并启用后，进入插件详情页。API Key 仍通过 DSH 本机 Credentials 保存，不写入项目文件或 GitHub。
+上面的固定提交为 CI 验证通过的 v0.3.0（旧版安全安装入口）；已有安装可直接通过插件详情页「检查更新」升级。安装并启用后，进入插件详情页。API Key 仍通过 DSH 本机 Credentials 保存，不写入项目文件或 GitHub。
 
 ### 插件更新
 

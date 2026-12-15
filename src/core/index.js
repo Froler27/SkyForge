@@ -10,7 +10,7 @@ export class ArkClient {
   constructor({apiKey=process.env.ARK_API_KEY,apiKeyProvider,fetchImpl=globalThis.fetch}={}) { this.key=apiKey; this.apiKeyProvider=apiKeyProvider; this.fetch=fetchImpl; }
   async call(method,path='',payload,signal) {
     const key=this.apiKeyProvider ? await this.apiKeyProvider() : this.key;
-    if(!key) throw new Error('Ark API key is not configured. Open DSH → Plugins → SkyForge and save your Ark API key.');
+    if(!key) throw new Error('Ark API key is not configured. Set ARK_API_KEY for standalone SkyForge or save the key in the DSH SkyForge plugin.');
     const res=await this.fetch(arkEndpoint+path,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},...(payload?{body:JSON.stringify(payload)}:{}),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(60000)]):AbortSignal.timeout(60000)});
     if(!res.ok)throw new Error('Ark API HTTP '+res.status+'; inspect provider logs for details. No automatic paid retry.');
     return res.json();

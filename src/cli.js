@@ -3,10 +3,12 @@ import {parseArgs} from 'node:util';
 import {SkyForge,downloadAsset} from './core/index.js';
 import {resolve} from 'node:path';
 import {prepareViewSheet} from './core/blender.js';
+import {agentCommand} from './agent/cli.js';
 const f=new SkyForge();
 async function main(){
  const [command,...args]=process.argv.slice(2);
- if(!command||command==='help'||command==='--help'){console.log('skyforge models | estimate | submit | status | wait | download | prepare-views\nOptions: --model hyper3d --prompt text --image path-or-https-url (repeatable) --front path --back path --left path --right path --top path (or --image and --views 1111) --layout front,right,top --input path --format glb --resolution 1536 --geometry-only --id cgt-... --output skyforge-output --yes');return;}
+ if(!command||command==='help'||command==='--help'){console.log('skyforge agent | config | sessions | models | estimate | submit | status | wait | download | prepare-views\nAgent: skyforge config --base-url URL --llm-model ID [--key-env ENV or --no-auth]; skyforge agent [--session ID] [--prompt TEXT]\nOptions: --model hyper3d --prompt text --image path-or-https-url (repeatable) --front path --back path --left path --right path --top path (or --image and --views 1111) --layout front,right,top --input path --format glb --resolution 1536 --geometry-only --id cgt-... --output skyforge-output --yes');return;}
+ if(['agent','config','sessions'].includes(command))return agentCommand(command,args);
  const {values:v}=parseArgs({args,options:{front:{type:'string'},back:{type:'string'},left:{type:'string'},right:{type:'string'},top:{type:'string'},layout:{type:'string'},input:{type:'string'},model:{type:'string'},prompt:{type:'string'},image:{type:'string',multiple:true},views:{type:'string'},format:{type:'string'},resolution:{type:'string'},detail:{type:'string'},'geometry-only':{type:'boolean'},id:{type:'string'},output:{type:'string'},yes:{type:'boolean'}}});
  if(command==='prepare-views'){if(!v.input||!v.layout)throw new Error('prepare-views requires --input and --layout');return prepareViewSheet(resolve(v.input),{layout:v.layout,outputDirectory:v.output?resolve(v.output):undefined});}
  if(command==='models')return f.models();
