@@ -2,9 +2,10 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {SkyForge,ArkClient,downloadAsset,defaultOutputDirectory} from '../core/index.js';
-import {blenderInfo,inspectBlenderAsset,renderBlenderViews,exportBlenderGlb,runBlenderPython} from '../core/blender.js';
+import {blenderInfo,inspectBlenderAsset,renderBlenderViews,exportBlenderGlb,runBlenderPython,prepareViewSheet,viewSheetPlan} from '../core/blender.js';
 const str=(description,required=false)=>({type:'string',description,...(required?{required:true}:{})});
-const opts={model:str('Model ID from skyforge_list_models',true),prompt:str('English prompt, Hyper3D only'),images:{type:'array',items:{type:'string'},description:'HTTPS reference image URLs; no local paths or data URIs in native tool'},views:str('Hitem3D four-bit front/back/left/right mask'),format:str('Output format, default glb'),resolution:str('Hitem3D: 1536 or 1536pro'),detail:str('low, medium, high'),geometryOnly:{type:'boolean'}};
+const namedViews=Object.fromEntries(['front','back','left','right','top'].map(view=>[view,str(view+' reference: absolute DSH Host image path or HTTPS URL')]));
+const opts={...namedViews,model:str('Model ID from skyforge_list_models',true),prompt:str('English prompt, Hyper3D only'),images:{type:'array',items:{type:'string'},description:'Reference images as absolute DSH Host paths or HTTPS URLs; use named views instead of this array for multi-view'},views:str('Legacy Hitem3D four-bit front/back/left/right mask; not needed with named views'),format:str('Output format, default glb'),resolution:str('Hitem3D: 1536 or 1536pro'),detail:str('low, medium, high'),geometryOnly:{type:'boolean'}};
 const jsonOutput={schema:{type:'string'},render:(_args,value)=>[{type:'text',text:value}]};
 const skillUrl=new URL('../../skills/skyforge/SKILL.md',import.meta.url);
 const candidate={name:'skyforge',description:'Generate, inspect, preview and process 3D assets with SkyForge.',invocation:{modelInvocable:true,userInvocable:true},provider:'skyforge-bundled',source:'bundled',resourceBase:{kind:'directory',path:fileURLToPath(new URL('.',skillUrl))},rank:600,locator:skillUrl};
@@ -18,12 +19,22 @@ export function registerSkyForge(ctx,defineTool,f=createSkyForgeForContext(ctx))
  ctx.skills.registerProvider(()=>({name:candidate.provider,list:async()=>[candidate],get:async()=>({name:candidate.name,description:candidate.description,invocation:candidate.invocation,provider:candidate.provider,source:candidate.source,resourceBase:candidate.resourceBase,content:(await readFile(skillUrl,'utf8')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/,'')})}));
  const tool=(name,description,parameters,fn)=>ctx.tools.register(defineTool({name,description,parameters,output:jsonOutput,async execute(args,exec){return JSON.stringify(await fn(args,exec));}}));
  tool('skyforge_list_models','List supported 3D generation models and prices',{},()=>f.models());
- tool('skyforge_estimate_cost','Validate a proposed generation and estimate CNY cost without calling Ark',opts,({model,...input})=>f.estimate(model,input));
+ tool('skyforge_estimate_cost','Validate reference types, view count and estimated CNY cost without reading local files or calling Ark',opts,({model,...input})=>{const plan=f.referencePlan(model,input);if(plan.sources.some(s=>s.kind==='inline'))throw new Error('Use absolute file paths or HTTPS URLs, not inline data in DSH');return f.estimate(model,input);});
  tool('skyforge_generate','Create one paid 3D generation task after native one-shot approval. Returns ID; never silently retry.',opts,async({model,...input},exec)=>{
-  for(const url of input.images||[])if(!url.startsWith('https://'))throw new Error('Native tool accepts HTTPS URLs only');
+  const plan=f.referencePlan(model,input);
+  if(plan.sources.some(s=>s.kind==='inline'))throw new Error('Use absolute file paths or HTTPS URLs, not inline data in DSH');
   const quote=f.estimate(model,input);
-  await approve(ctx,exec,'skyforge_generate','Submit one '+model+' 3D generation; estimated CNY '+quote.estimatedCost+'. Reference image URLs will be sent to the configured provider.');
+  const visibleSources=plan.sources.map((s,i)=>{
+   const url=s.kind==='url'?new URL(s.source):null;
+   return (s.view||'image '+(i+1))+': '+(url?url.origin+url.pathname+(url.search?' (signed/query parameters hidden)':''):s.source);
+  });
+  await approve(ctx,exec,'skyforge_generate','Submit one '+model+' 3D generation to configured provider; estimated CNY '+quote.estimatedCost+'. Output '+(input.format||'glb')+'. Local image bytes and reference URLs below will be sent only after approval.\n'+visibleSources.join('\n')+(input.prompt?'\nPrompt: '+input.prompt:''));
   return f.submit(model,input,{signal:exec.signal});
+ });
+ tool('skyforge_prepare_views','Locally split an equal-cell reference sheet or convert a single image to PNG with Blender. No provider call; new output directory only.',{inputPath:str('Absolute local image path',true),layout:str('Rows top-to-bottom separated by semicolon, columns left-to-right by comma. Use front/back/left/right/top or skip; e.g. front,back;left,right. Single view converts one image.',true),outputDirectory:str('Optional absolute new output directory')},async({inputPath,layout,outputDirectory},exec)=>{
+  const plan=viewSheetPlan(inputPath,layout,outputDirectory);
+  await approve(ctx,exec,'skyforge_prepare_views','Use Blender to read this image and write PNG crops locally. No cloud upload. Input: '+inputPath+'\nLayout: '+layout+'\nNew directory: '+plan.outputDirectory);
+  return prepareViewSheet(inputPath,{layout,outputDirectory,signal:exec.signal});
  });
  tool('skyforge_task_status','Query an existing generation task without creating another',{id:str('Existing Ark task ID',true)},({id},exec)=>f.status(id,{signal:exec.signal}));
  tool('skyforge_download','Download completed model to the default SkyForgeAssets folder or SKYFORGE_OUTPUT_DIR. Never overwrites existing files.',{id:str('Existing Ark task ID',true)},async({id},exec)=>downloadAsset(await f.status(id,{signal:exec.signal}),defaultOutputDirectory(),{signal:exec.signal}));

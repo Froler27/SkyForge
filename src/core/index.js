@@ -1,7 +1,9 @@
-import {mkdir,writeFile,readFile,stat} from 'node:fs/promises';
-import {resolve,extname,join} from 'node:path';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
 import {homedir} from 'node:os';
 import {defaultRegistry,arkEndpoint} from './providers.js';
+import {planReferences,materializeReferences,readLocalImage} from './references.js';
+export {VIEW_ORDER} from './references.js';
 export {defaultRegistry,createRegistry,buildArkRequest} from './providers.js';
 const TERMINAL=new Set(['succeeded','failed','cancelled']);
 export class ArkClient {
@@ -19,8 +21,9 @@ export class ArkClient {
 export class SkyForge {
   constructor({registry=defaultRegistry(),clients={volcengine:new ArkClient()}}={}){this.registry=registry;this.clients=clients;}
   models(){return this.registry.list();}
-  estimate(model,input){return {model,currency:'CNY',estimatedCost:this.registry.get(model).estimate(input)};}
-  async submit(model,input,{signal}={}){const adapter=this.registry.get(model);const payload=adapter.build(input);const client=this.clients[adapter.provider];if(!client)throw new Error('No client for provider');return {...await client.create(payload,signal),model,provider:adapter.provider};}
+  referencePlan(model,input={}){const adapter=this.registry.get(model);return planReferences(adapter,input);}
+  estimate(model,input={}){const adapter=this.registry.get(model);const prepared=adapter.referenceViews?this.referencePlan(model,input).input:input;return {model,currency:'CNY',estimatedCost:adapter.estimate(prepared)};}
+  async submit(model,input,{signal}={}){const adapter=this.registry.get(model);const plan=adapter.referenceViews?this.referencePlan(model,input):null;if(plan)adapter.estimate(plan.input);signal?.throwIfAborted();const payload=adapter.build(plan?await materializeReferences(plan,{signal}):input);const client=this.clients[adapter.provider];if(!client)throw new Error('No client for provider');return {...await client.create(payload,signal),model,provider:adapter.provider};}
   status(id,{provider='volcengine',signal}={}){if(!this.clients[provider])throw new Error('Unknown provider');return this.clients[provider].status(id,signal);}
   async wait(id,{provider='volcengine',intervalMs=5000,timeoutMs=900000,signal}={}){
     if(!Number.isFinite(intervalMs)||intervalMs<0||!Number.isFinite(timeoutMs)||timeoutMs<=0)throw new Error('Invalid wait options');
@@ -30,12 +33,7 @@ export class SkyForge {
   }
 }
 export function defaultOutputDirectory(){return resolve(process.env.SKYFORGE_OUTPUT_DIR || join(homedir(),'SkyForgeAssets'));}
-export async function localImage(path){
-  const mime={'.jpg':'jpeg','.jpeg':'jpeg','.png':'png','.webp':'webp','.bmp':'bmp','.tiff':'tiff','.gif':'gif'}[extname(path).toLowerCase()];
-  if(!mime)throw new Error('Unsupported local image extension');const info=await stat(path);
-  if(!info.isFile()||info.size>30*1024*1024)throw new Error('Image is too large or is not a file');
-  return 'data:image/'+mime+';base64,'+(await readFile(path)).toString('base64');
-}
+export async function localImage(path){return readLocalImage(resolve(path));}
 export async function downloadAsset(task,directory=defaultOutputDirectory(),{fetchImpl=globalThis.fetch,signal,maxBytes=256*1024*1024}={}){
   if(task.status!=='succeeded'||!task.content?.file_url)throw new Error('Task has not produced a file');
   if(!/^cgt-[A-Za-z0-9-]+$/.test(task.id))throw new Error('Invalid task ID');

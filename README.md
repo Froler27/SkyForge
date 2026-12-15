@@ -2,9 +2,66 @@
 
 Agentic 3D Asset Creation Framework | 面向大模型的通用三维资产创作框架
 
-**状态：v0.2.1 alpha**。SkyForge 是面向大模型和 Agent 的通用 3D 资产创作框架，支持多供应商生成服务、DSH 原生工具、本地 GLB/glTF 预览和 Blender 自动化。
+**状态：v0.3.0 alpha**。SkyForge 是面向大模型和 Agent 的通用 3D 资产创作框架，支持多供应商生成服务、DSH 原生工具、本地 GLB/glTF 预览和 Blender 自动化。
 
 ## 本版本
+
+### 多视图生成（v0.3.0）
+
+DSH Agent 现在可以直接使用多张参考图生成**一个** 3D 资产，不需要手写供应商参数。
+
+| 模型 | 图片数量 | 本机图片输入 | HTTPS 图片 | 视图约束 |
+|---|---:|---|---|---|
+| Hyper3D Gen2 | 1–5（也支持纯文本） | JPG/JPEG/PNG | 支持 | 多张参考图按固定顺序发送，供应商不提供独立视角标识 |
+| Hitem3D 2.0 | 1–4 | 不支持直接本机路径 | 支持 | 前、后、左、右，自动计算位掩码 |
+| Seed3D 2.0 | 1 | JPEG/PNG/WebP/BMP/TIFF/GIF | 支持 | 仅单图，不自动丢弃其他图片 |
+
+图片规格以 [影眸](https://docs.volcengine.com/docs/ark/shadoweye-create-3d-generation-task-api)、[数美](https://docs.volcengine.com/docs/ark/shumei-create-3d-generation-task-api)、[Seed3D](https://docs.volcengine.com/docs/ark/create-3d-generation-task-api) 官方文档为准。Hyper3D 单张不超过 30 MB、总像素低于 4096×4096；Hitem3D 单张不超过 10 MB。URL 需在方舟侧可访问；插件不预下载远程图片或自动上传本机图片到对象存储。
+
+**在 DSH 对话中：** 提供已保存在 DSH Host 所在机器上的完整路径，明确每张图片的方向，例如：
+
+> 使用 SkyForge 的 Hyper3D，把 D:/asset/front.png（正面）、D:/asset/right.png（右面）、D:/asset/top.png（顶面）生成一个 GLB。先估价，审批通过后再提交，完成后下载。
+
+如果 DSH 聊天附件没有可供 Host 读取的文件路径，请先另存为本机文件并告诉 Agent 路径。仅发送聊天附件不保证工具能取得其原始文件。对于本机 WebP，可在已安装 Blender 时先用下述工具转换。
+
+**工具参数示例（三视图）：**
+
+```json
+{
+  "model": "hyper3d",
+  "front": "D:/asset/front.png",
+  "right": "D:/asset/right.png",
+  "top": "D:/asset/top.png",
+  "format": "glb"
+}
+```
+
+同一参数可用于 `skyforge_estimate_cost` 与 `skyforge_generate`。估价只检查参数/格式/数量，不读取本机图片或请求网络；实际提交需一次性审批，审批列出视图和文件路径。Hyper3D 的 PNG/JPEG 图片可以混用本机路径和 HTTPS URL。以前的 `images` 数组和 Hitem3D `views` 参数依然支持，但不可与命名视图混用。
+
+**Hitem3D 前后左右四视图：** 传入 `front`、`back`、`left`、`right` 的 HTTPS URL 后自动按前、后、左、右排列并生成 `1111`。其他组合如前+左+右为 `1011`。不要把顶视图误标记成后视图。Hitem3D 需要你自行将图片上传至可访问的存储；SkyForge 不会未经授权上传到第三方。
+
+**拼图 / WebP 预处理（可选 Blender）：** `skyforge_prepare_views` 将等分网格的合成图拆为独立 PNG，布局必须明确（从上到下、从左到右）。例如：
+
+```json
+{
+  "inputPath": "D:/asset/reference.webp",
+  "layout": "front,back;left,right",
+  "outputDirectory": "D:/asset/reference-views"
+}
+```
+
+横排三视图为 `front,right,top`；2×2 三视图可用 `front,right;top,skip`；单张 WebP 转 PNG 可用 `front`。工具返回各方向文件路径，供 Agent 传入生成工具。仅支持规则等分布局，不自动识别非规则拼图、文本标签或主体；若带边框、文字、不等宽布局，请先裁切好。不覆盖已有输出目录，本地处理不发起云端请求。
+
+**CLI 示例（与 DSH 共用核心）：**
+
+```bash
+node src/cli.js estimate --model hyper3d --front ./front.png --right ./right.png --top ./top.png
+node src/cli.js submit --model hyper3d --front ./front.png --right ./right.png --top ./top.png --format glb --yes
+node src/cli.js prepare-views --input ./reference.webp --layout "front,back;left,right" --output ./reference-views
+```
+
+`--yes` 表示授权付费提交及传输参考图。CLI 接受相对路径；DSH 工具要求 Host 的绝对路径。CLI 通过环境变量 ARK_API_KEY 配置凭据，不使用 DSH UI 的凭据存储。
+
 
 ### 阶段一：本地 3D 资产查看器
 在 DSH → Plugins → Installed → SkyForge → 3D 资产预览 中：
@@ -41,7 +98,7 @@ prepare 和 prepack 会调用 esbuild 将 Three.js、GLTFLoader、OrbitControls�
 ## DSH 插件安装
 在 DSH Plugins 页面添加 dsh-skyforge，或使用：
     dsh plugin --profile desktop add github:Froler27/SkyForge#ed274e7c1457d606a07ff23f2218a950529aded2
-安装并启用后，进入插件详情页。API Key 仍通过 DSH 本机 Credentials 保存，不写入项目文件或 GitHub。
+上面的固定提交是旧版安全迁移入口；已有安装可直接通过插件详情页「检查更新」升级至 v0.3.0。安装并启用后，进入插件详情页。API Key 仍通过 DSH 本机 Credentials 保存，不写入项目文件或 GitHub。
 
 ### 插件更新
 
@@ -60,7 +117,7 @@ macOS / Linux:
 | 模型 | 能力 | 参考价格 |
 |---|---|---:|
 | Seed3D 2.0 | 单图生成 | ¥2.40 |
-| Hyper3D Gen2 | 文本 / 图片 | ¥1.80 |
+| Hyper3D Gen2 | 文本 / 1–5 张图片 | ¥1.80 |
 | Hitem3D 2.0 | 单图 / 多视图 | ¥5.80–13.05 |
 费用以供应商控制台实际计费为准。
 
@@ -73,4 +130,6 @@ macOS / Linux:
 - Blender 运行本地进程；读写文件、渲染、导出均需一次性审批。
 - 不自动覆盖已有文件。
 - 任意 Blender Python 代码需要单独审批，且会显示脚本预览与 SHA-256。
+- 本机参考图仅在生成审批通过后读取并编码；估价不会读取文件。
+- 拼图裁切需一次性审批，输出新目录，不访问云端。
 - 不自动重试付费生成任务。

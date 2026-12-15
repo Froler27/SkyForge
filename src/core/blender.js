@@ -1,8 +1,9 @@
 import {spawn} from 'node:child_process';
 import {mkdir,mkdtemp,readdir,realpath,rm,stat,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {basename,dirname,extname,join,resolve} from 'node:path';
+import {basename,dirname,extname,join,resolve,isAbsolute} from 'node:path';
 import {createHash} from 'node:crypto';
+import {localImageMime,VIEW_ORDER} from './references.js';
 
 const MODEL_EXTENSIONS=new Set(['.glb','.gltf']);
 const MAX_MODEL_BYTES=1024*1024*1024;
@@ -123,7 +124,38 @@ bpy.ops.export_scene.gltf(filepath=cfg["outputPath"],export_format="GLB",export_
 result={"ok":True,"input":cfg["inputPath"],"output":cfg["outputPath"],"bytes":os.path.getsize(cfg["outputPath"]),"decimateRatio":ratio,"blender":bpy.app.version_string}
 print("SKYFORGE_RESULT:"+json.dumps(result,ensure_ascii=False))
 `;
-export const BLENDER_SCRIPT_SOURCES={inspect:INSPECT_SCRIPT,render:RENDER_SCRIPT,export:EXPORT_SCRIPT};
+const PREPARE_VIEWS_SCRIPT=String.raw`import bpy, json, sys, os
+import numpy as np
+args=sys.argv[sys.argv.index("--")+1:]
+with open(args[0], "r", encoding="utf-8") as f: cfg=json.load(f)
+source=bpy.data.images.load(cfg["inputPath"], check_existing=False)
+w,h=source.size
+if not w or not h or w*h>32*1024*1024: raise RuntimeError("Invalid image dimensions or image exceeds 32 megapixels")
+if source.channels!=4: raise RuntimeError("Expected RGBA decoded image")
+pixels=np.empty(w*h*4,dtype=np.float32)
+source.pixels.foreach_get(pixels)
+pixels=pixels.reshape(h,w,4)
+rows=cfg["layout"]; nr=len(rows); nc=len(rows[0])
+files={}
+for r,row in enumerate(rows):
+    for c,view in enumerate(row):
+        if view=="skip": continue
+        x0=c*w//nc; x1=(c+1)*w//nc
+        y0=h-(r+1)*h//nr; y1=h-r*h//nr
+        cw=x1-x0; ch=y1-y0
+        if cw<=0 or ch<=0 or cw*ch>=4096*4096: raise RuntimeError("Each crop must be nonempty and below 4096 x 4096 total pixels")
+        crop=bpy.data.images.new(view,width=cw,height=ch,alpha=True,float_buffer=False)
+        crop.colorspace_settings.name=source.colorspace_settings.name
+        crop.pixels.foreach_set(np.ascontiguousarray(pixels[y0:y1,x0:x1,:]).ravel())
+        crop.file_format="PNG"
+        crop.filepath_raw=os.path.join(cfg["outputDirectory"],view+".png")
+        crop.save()
+        if os.path.getsize(crop.filepath_raw)>30*1024*1024: raise RuntimeError("PNG exceeds 30 MiB")
+        files[view]=crop.filepath_raw
+        bpy.data.images.remove(crop)
+print("SKYFORGE_RESULT:"+json.dumps({"ok":True,"outputDirectory":cfg["outputDirectory"],"referenceViews":files,"width":w,"height":h},ensure_ascii=False))
+`;
+export const BLENDER_SCRIPT_SOURCES={inspect:INSPECT_SCRIPT,render:RENDER_SCRIPT,export:EXPORT_SCRIPT,prepareViews:PREPARE_VIEWS_SCRIPT};
 
 async function findBlenderExecutable(){
  const configured=process.env.SKYFORGE_BLENDER_PATH;
@@ -229,4 +261,27 @@ export async function runBlenderPython(script,{timeoutSeconds=120,signal}={}){
   const result=await runProcess(executable,['--background','--factory-startup','--python',scriptPath],{timeoutMs:timeoutSeconds*1000,signal,maxOutputBytes:2*1024*1024});
   return {ok:true,version:result.stdout.split(/\r?\n/).find(line=>line.startsWith('Blender '))||'unknown',stdout:result.stdout.slice(-16000),stderr:result.stderr.slice(-8000),scriptSha256:createHash('sha256').update(script).digest('hex')};
  }finally{await rm(temp,{recursive:true,force:true});}
+}
+
+export function viewSheetPlan(inputPath,layout,outputDirectory){
+ localImageMime(inputPath);
+ if(typeof layout!=='string'||layout.length>100)throw new Error('Layout must be a grid such as front,right,top or front,back;left,right');
+ const rows=layout.split(';').map(row=>row.split(',').map(view=>view.trim().toLowerCase()));
+ if(rows.length>5||rows[0].length>5||rows.some(row=>row.length!==rows[0].length))throw new Error('Layout must be a rectangular grid of at most 5 by 5 cells');
+ const cells=rows.flat(),views=cells.filter(view=>view!=='skip');
+ if(!views.length||views.some(view=>!VIEW_ORDER.includes(view))||new Set(views).size!==views.length)throw new Error('Layout must contain unique front/back/left/right/top views, or skip for unused cells');
+ if(outputDirectory!==undefined&&(!isAbsolute(outputDirectory)||/^[\\/]{2}|[\x00-\x1f\x7f]/.test(outputDirectory)))throw new Error('Output directory must be an absolute local path');
+ const directory=outputDirectory||join(dirname(inputPath),basename(inputPath,extname(inputPath))+'-views');
+ return {inputPath,layout:rows,outputDirectory:directory};
+}
+export async function prepareViewSheet(inputPath,{layout,outputDirectory,signal}={}){
+ const plan=viewSheetPlan(inputPath,layout,outputDirectory);
+ const info=await stat(inputPath);
+ if(!info.isFile()||info.size<=0||info.size>30*1024*1024)throw new Error('Source must be a nonempty image file no larger than 30 MiB');
+ signal?.throwIfAborted();
+ const directory=await ensureNewDirectory(plan.outputDirectory);
+ try{
+  const result=await runScript(PREPARE_VIEWS_SCRIPT,{...plan,outputDirectory:directory},{signal,timeoutMs:180000});
+  return {ok:true,outputDirectory:directory,referenceViews:result.referenceViews,width:result.width,height:result.height};
+ }catch(error){await rm(directory,{recursive:true,force:true});throw error;}
 }

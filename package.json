@@ -1,6 +1,6 @@
 {
   "name": "dsh-skyforge",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "SkyForge: provider-independent agentic 3D asset creation, local preview and Blender automation for DSH",
   "type": "module",
   "main": "src/dsh/index.js",
@@ -49,7 +49,7 @@
     "prepare": "npm run build:client",
     "prepack": "npm run build:client",
     "test": "node --test",
-    "check": "node --check src/dsh/index.js && node --check src/dsh/register.js && node --check src/core/blender.js && node --check src/cli.js && node --check src/client/index.js && npm run build:client && node --check lib/client.js"
+    "check": "node --check src/dsh/index.js && node --check src/dsh/register.js && node --check src/core/references.js && node --check src/core/providers.js && node --check src/core/index.js && node --check src/core/blender.js && node --check src/cli.js && node --check src/client/index.js && npm run build:client && node --check lib/client.js"
   },
   "repository": {
     "type": "git",
